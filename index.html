@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tic-Tac-Toe</title>
+  <style>
+    :root {
+      --bg: #f0f2f5;
+      --card-bg: #ffffff;
+      --text: #1a1a2e;
+      --accent: #4361ee;
+      --accent-hover: #3a56d4;
+      --cell-bg: #f8f9fa;
+      --cell-hover: #e9ecef;
+      --cell-border: #dee2e6;
+      --x-color: #e63946;
+      --o-color: #2a9d8f;
+      --win-bg: rgba(67, 97, 238, 0.12);
+      --shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+      --disabled-bg: #e9ecef;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f0f1a;
+      --card-bg: #1a1a2e;
+      --text: #e0e0e0;
+      --accent: #7b8cde;
+      --accent-hover: #6a7bd4;
+      --cell-bg: #16213e;
+      --cell-hover: #1f3460;
+      --cell-border: #2a2a4a;
+      --x-color: #ff6b6b;
+      --o-color: #4ecdc4;
+      --win-bg: rgba(123, 140, 222, 0.15);
+      --shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
+      --disabled-bg: #2a2a4a;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+
+    .container {
+      background: var(--card-bg);
+      padding: 2rem 2.5rem;
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      text-align: center;
+      transition: background 0.3s ease, box-shadow 0.3s ease;
+      max-width: 420px;
+      width: 90%;
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      margin-bottom: 0.25rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    .theme-toggle {
+      position: absolute;
+      top: 1.25rem;
+      right: 1.25rem;
+      background: var(--card-bg);
+      border: 2px solid var(--cell-border);
+      border-radius: 50px;
+      padding: 0.5rem 1rem;
+      cursor: pointer;
+      font-size: 1rem;
+      color: var(--text);
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      box-shadow: var(--shadow);
+    }
+
+    .theme-toggle:hover {
+      border-color: var(--accent);
+      transform: scale(1.05);
+    }
+
+    .status {
+      font-size: 1.1rem;
+      margin: 0.75rem 0 1.25rem;
+      min-height: 1.6rem;
+      font-weight: 500;
+      transition: color 0.3s ease;
+    }
+
+    .status .player-x { color: var(--x-color); font-weight: 700; }
+    .status .player-o { color: var(--o-color); font-weight: 700; }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 0 auto 1.25rem;
+      max-width: 300px;
+    }
+
+    .cell {
+      aspect-ratio: 1;
+      background: var(--cell-bg);
+      border: 2px solid var(--cell-border);
+      border-radius: 12px;
+      font-size: 2.5rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+      user-select: none;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cell:hover:not(.taken):not(.game-over) {
+      background: var(--cell-hover);
+      transform: scale(1.04);
+      border-color: var(--accent);
+    }
+
+    .cell:focus {
+      outline: 3px solid var(--accent);
+      outline-offset: -3px;
+      z-index: 1;
+    }
+
+    .cell.taken {
+      cursor: default;
+    }
+
+    .cell.game-over {
+      cursor: default;
+    }
+
+    .cell.x { color: var(--x-color); }
+    .cell.o { color: var(--o-color); }
+
+    .cell.winner {
+      background: var(--win-bg);
+      border-color: var(--accent);
+      animation: pop 0.4s ease;
+    }
+
+    @keyframes pop {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.5); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .cell.just-placed {
+      animation: fadeIn 0.2s ease;
+    }
+
+    .scoreboard {
+      display: flex;
+      justify-content: center;
+      gap: 1.5rem;
+      margin-bottom: 1rem;
+      font-size: 0.95rem;
+    }
+
+    .score {
+      padding: 0.3rem 0.9rem;
+      border-radius: 8px;
+      background: var(--cell-bg);
+      border: 1px solid var(--cell-border);
+      transition: all 0.3s ease;
+    }
+
+    .score.x-score { border-left: 3px solid var(--x-color); }
+    .score.o-score { border-left: 3px solid var(--o-color); }
+    .score.draw-score { border-left: 3px solid var(--accent); }
+
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 0.65rem 1.6rem;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      letter-spacing: 0.3px;
+    }
+
+    .btn:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn:focus {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .footer {
+      margin-top: 1rem;
+      font-size: 0.75rem;
+      opacity: 0.5;
+    }
+  </style>
+</head>
+<body>
+  <button class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode">
+    <span id="themeIcon">🌙</span>
+    <span id="themeLabel">Dark</span>
+  </button>
+
+  <div class="container">
+    <h1>Tic-Tac-Toe</h1>
+
+    <div class="scoreboard">
+      <div class="score x-score"><strong>X:</strong> <span id="xScore">0</span></div>
+      <div class="score draw-score"><strong>Draw:</strong> <span id="drawScore">0</span></div>
+      <div class="score o-score"><strong>O:</strong> <span id="oScore">0</span></div>
+    </div>
+
+    <div class="status" id="status">
+      <span class="player-x">X</span>'s turn
+    </div>
+
+    <div class="board" id="board" role="grid" aria-label="Tic-Tac-Toe board"></div>
+
+    <button class="btn" id="restartBtn">New Game</button>
+
+    <div class="footer">Click a cell or use keyboard (Tab + Enter)</div>
+  </div>
+
+  <script>
+    // Game state
+    let board = Array(9).fill('');
+    let currentPlayer = 'X';
+    let gameActive = true;
+    let scores = { X: 0, O: 0, draw: 0 };
+
+    // Winning combinations
+    const winCombinations = [
+      [0, 1, 2], [3, 4, 5], [6, 7, 8], // rows
+      [0, 3, 6], [1, 4, 7], [2, 5, 8], // columns
+      [0, 4, 8], [2, 4, 6]              // diagonals
+    ];
+
+    // DOM elements
+    const boardEl = document.getElementById('board');
+    const statusEl = document.getElementById('status');
+    const restartBtn = document.getElementById('restartBtn');
+    const themeToggle = document.getElementById('themeToggle');
+    const themeIcon = document.getElementById('themeIcon');
+    const themeLabel = document.getElementById('themeLabel');
+
+    // Initialize the board cells
+    function createBoard() {
+      boardEl.innerHTML = '';
+      for (let i = 0; i < 9; i++) {
+        const cell = document.createElement('button');
+        cell.classList.add('cell');
+        cell.setAttribute('data-index', i);
+        cell.setAttribute('aria-label', `Cell ${Math.floor(i / 3) + 1}, ${(i % 3) + 1}`);
+        cell.setAttribute('role', 'gridcell');
+        cell.addEventListener('click', () => handleCellClick(i));
+        boardEl.appendChild(cell);
+      }
+    }
+
+    // Handle a cell click
+    function handleCellClick(index) {
+      if (board[index] !== '' || !gameActive) return;
+
+      board[index] = currentPlayer;
+      const cell = boardEl.children[index];
+      cell.textContent = currentPlayer;
+      cell.classList.add('taken', currentPlayer.toLowerCase(), 'just-placed');
+
+      // Remove animation class after it completes
+      setTimeout(() => cell.classList.remove('just-placed'), 200);
+
+      const winResult = checkWin();
+      if (winResult) {
+        gameActive = false;
+        highlightWinner(winResult);
+        scores[currentPlayer]++;
+        updateScores();
+        statusEl.innerHTML = `<span class="player-${currentPlayer.toLowerCase()}">${currentPlayer}</span> wins! 🎉`;
+        markGameOver();
+        return;
+      }
+
+      if (board.every(cell => cell !== '')) {
+        gameActive = false;
+        scores.draw++;
+        updateScores();
+        statusEl.textContent = "It's a draw!";
+        markGameOver();
+        return;
+      }
+
+      currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+      updateStatus();
+    }
+
+    // Check for a win — returns the winning combination or null
+    function checkWin() {
+      for (const combo of winCombinations) {
+        const [a, b, c] = combo;
+        if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+          return combo;
+        }
+      }
+      return null;
+    }
+
+    // Highlight winning cells
+    function highlightWinner(combo) {
+      combo.forEach(index => {
+        boardEl.children[index].classList.add('winner');
+      });
+    }
+
+    // Mark all cells as game over (disable hover effects)
+    function markGameOver() {
+      Array.from(boardEl.children).forEach(cell => {
+        cell.classList.add('game-over');
+      });
+    }
+
+    // Update status text
+    function updateStatus() {
+      statusEl.innerHTML = `<span class="player-${currentPlayer.toLowerCase()}">${currentPlayer}</span>'s turn`;
+    }
+
+    // Update scoreboard
+    function updateScores() {
+      document.getElementById('xScore').textContent = scores.X;
+      document.getElementById('oScore').textContent = scores.O;
+      document.getElementById('drawScore').textContent = scores.draw;
+    }
+
+    // Restart the game
+    function restartGame() {
+      board = Array(9).fill('');
+      currentPlayer = 'X';
+      gameActive = true;
+      createBoard();
+      updateStatus();
+    }
+
+    // Theme toggle
+    function toggleTheme() {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      if (isDark) {
+        document.documentElement.removeAttribute('data-theme');
+        themeIcon.textContent = '🌙';
+        themeLabel.textContent = 'Dark';
+        localStorage.setItem('theme', 'light');
+      } else {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        themeIcon.textContent = '☀️';
+        themeLabel.textContent = 'Light';
+        localStorage.setItem('theme', 'dark');
+      }
+    }
+
+    // Load saved theme
+    function loadTheme() {
+      const saved = localStorage.getItem('theme');
+      if (saved === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        themeIcon.textContent = '☀️';
+        themeLabel.textContent = 'Light';
+      }
+    }
+
+    // Event listeners
+    restartBtn.addEventListener('click', restartGame);
+    themeToggle.addEventListener('click', toggleTheme);
+
+    // Initialize
+    loadTheme();
+    createBoard();
+    updateStatus();
+  </script>
+</body>
+</html>
